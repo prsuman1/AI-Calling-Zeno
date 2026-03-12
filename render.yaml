@@ -1,0 +1,21 @@
+services:
+  - type: worker
+    name: call-analyzer
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python watcher.py --interval 30
+    envVars:
+      - key: ASSEMBLYAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: DRIVE_INBOUND_FOLDER_ID
+        sync: false
+      - key: DRIVE_OUTBOUND_FOLDER_ID
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-sonnet-4-6
