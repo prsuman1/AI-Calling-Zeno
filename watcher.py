@@ -262,21 +262,21 @@ def find_or_create_folder(drive, name, parent_id):
 
 
 def ensure_processed_folders(drive, config):
-    if config.get("drive_processed_inbound_folder_id") and config.get("drive_processed_outbound_folder_id"):
-        return
-    try:
-        parent_id = drive.files().get(
-            fileId=config["drive_inbound_folder_id"], fields="parents"
-        ).execute().get("parents", [None])[0]
-        if not parent_id:
-            return
-        proc = find_or_create_folder(drive, "Processed", parent_id)
-        if proc:
-            config["drive_processed_inbound_folder_id"] = find_or_create_folder(drive, "Inbound", proc)
-            config["drive_processed_outbound_folder_id"] = find_or_create_folder(drive, "Outbound", proc)
-            logger.info("Processed folders ready")
-    except Exception as e:
-        logger.warning(f"Could not set up processed folders: {e}")
+    """Create a 'Processed' subfolder INSIDE each Inbound/Outbound folder."""
+    for ct in ["inbound", "outbound"]:
+        key = f"drive_processed_{ct}_folder_id"
+        if config.get(key):
+            continue
+        parent = config.get(f"drive_{ct}_folder_id")
+        if not parent:
+            continue
+        try:
+            proc = find_or_create_folder(drive, "Processed", parent)
+            if proc:
+                config[key] = proc
+                logger.info(f"Processed folder ready inside {ct}: {proc}")
+        except Exception as e:
+            logger.warning(f"Could not create Processed folder for {ct}: {e}")
 
 
 # ─── Google Sheets ────────────────────────────────────────────
