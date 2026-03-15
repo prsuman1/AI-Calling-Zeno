@@ -76,16 +76,15 @@ def load_config():
 # ─── Attribute Definitions ────────────────────────────────────
 
 INBOUND_ATTRS = [
-    "wait_hold_time_instances", "repeat_call_flag", "primary_intent", "multi_intent_flag",
+    "repeat_call_flag", "primary_intent",
     "call_preventable", "secondary_hidden_intent", "intent_recognized_correctly", "complaint_type",
     "complaint_severity", "fcr", "resolution_promised", "unresolved_intent_at_end",
     "overall_sentiment", "sentiment_arc", "emotional_peak_moment", "specific_emotions_detected",
-    "emotional_intensity_score", "closing_sentiment_delta", "expressed_satisfaction",
+    "emotional_intensity_score", "expressed_satisfaction",
     "agent_mentioned_generic", "customer_reaction_generic", "reason_resistance_generic",
     "generic_switch_completed", "upsell_crosssell_opportunity", "upsell_crosssell_attempt",
     "greeting_quality", "active_listening_signals", "empathy_markers", "closing_quality",
-    "dead_air_filler_words", "agent_handled_objection", "negative_agent_behavior_flags",
-    "agent_speech_rate", "background_noise_agent",
+    "agent_handled_objection", "negative_agent_behavior_flags",
 ]
 
 OUTBOUND_ATTRS = [
@@ -93,13 +92,12 @@ OUTBOUND_ATTRS = [
     "customer_action_committed", "follow_up_required", "follow_up_to_inbound_complaint",
     "customer_receptivity_at_opening", "opt_out_expressed", "dissatisfaction_with_contact",
     "overall_sentiment", "sentiment_arc", "emotional_peak_moment", "specific_emotions_detected",
-    "emotional_intensity_score", "closing_sentiment_delta", "expressed_satisfaction",
+    "emotional_intensity_score", "expressed_satisfaction",
     "agent_mentioned_generic", "substitution_pitch_quality", "customer_reaction_generic",
     "reason_resistance_generic", "generic_switch_completed", "upsell_crosssell_opportunity",
     "upsell_crosssell_attempt", "customer_referenced_digital", "competitor_mentioned",
     "greeting_quality", "active_listening_signals", "empathy_markers", "closing_quality",
-    "dead_air_filler_words", "agent_handled_objection", "negative_agent_behavior_flags",
-    "agent_speech_rate",
+    "agent_handled_objection", "negative_agent_behavior_flags",
 ]
 
 META_COLS = [
@@ -133,11 +131,18 @@ EVIDENCE STANDARD
 OUTPUT FORMAT
 Return ONLY a valid JSON object (no markdown fences, no commentary) with exactly two keys:
 1. "summary": A 2-3 sentence factual overview.
-2. "attributes": An object with EXACTLY these 34 keys in order:
+2. "attributes": An object with EXACTLY these 28 keys in order:
 
-wait_hold_time_instances, repeat_call_flag, primary_intent, multi_intent_flag, call_preventable, secondary_hidden_intent, intent_recognized_correctly, complaint_type, complaint_severity, fcr, resolution_promised, unresolved_intent_at_end, overall_sentiment, sentiment_arc, emotional_peak_moment, specific_emotions_detected, emotional_intensity_score, closing_sentiment_delta, expressed_satisfaction, agent_mentioned_generic, customer_reaction_generic, reason_resistance_generic, generic_switch_completed, upsell_crosssell_opportunity, upsell_crosssell_attempt, greeting_quality, active_listening_signals, empathy_markers, closing_quality, dead_air_filler_words, agent_handled_objection, negative_agent_behavior_flags, agent_speech_rate, background_noise_agent
+repeat_call_flag, primary_intent, call_preventable, secondary_hidden_intent, intent_recognized_correctly, complaint_type, complaint_severity, fcr, resolution_promised, unresolved_intent_at_end, overall_sentiment, sentiment_arc, emotional_peak_moment, specific_emotions_detected, emotional_intensity_score, expressed_satisfaction, agent_mentioned_generic, customer_reaction_generic, reason_resistance_generic, generic_switch_completed, upsell_crosssell_opportunity, upsell_crosssell_attempt, greeting_quality, active_listening_signals, empathy_markers, closing_quality, agent_handled_objection, negative_agent_behavior_flags
 
-RULES: Output ONLY JSON. All values flat strings or integers. No extra keys. When uncertain use "Unknown"."""
+ATTRIBUTE DEFINITIONS (use these decision boundaries):
+- complaint_severity: mild = customer mentions issue calmly, no health/safety/financial impact; serious = customer is upset, involves wrong medication, significant financial loss, or repeated failures; urgent = customer health at risk, critical medication missing, or customer threatens legal/regulatory action. (mild/serious/urgent/None)
+- fcr: fully = issue completely resolved and customer confirms or accepts; partially = some progress but customer still needs callback or wait; not resolved = no resolution provided. (fully/partially/not resolved)
+- emotional_intensity_score: low = calm and matter-of-fact; moderate = noticeable emotion but controlled; high = strong language, shouting indicators, crying, extreme distress or gratitude. (low/moderate/high)
+- active_listening_signals: present = agent paraphrases customer's issue or confirms specific details; weak = only generic acknowledgments like "okay", "hmm"; absent = agent talks over customer or ignores what they said. (present/weak/absent)
+- empathy_markers: yes = agent explicitly acknowledges customer's emotion or situation (e.g. "I understand how frustrating that must be"). Being polite ("sure", "no problem") does NOT count. If yes, quote the phrase. (yes/no)
+
+RULES: Output ONLY JSON. All values flat strings. No extra keys. When uncertain use "Unknown"."""
 
 
 OUTBOUND_PROMPT = """ROLE
@@ -158,11 +163,17 @@ EVIDENCE STANDARD
 OUTPUT FORMAT
 Return ONLY a valid JSON object (no markdown fences, no commentary) with exactly two keys:
 1. "summary": A 2-3 sentence factual overview.
-2. "attributes": An object with EXACTLY these 33 keys in order:
+2. "attributes": An object with EXACTLY these 30 keys in order:
 
-primary_call_objective, call_objective_achieved, reason_for_non_achievement, customer_action_committed, follow_up_required, follow_up_to_inbound_complaint, customer_receptivity_at_opening, opt_out_expressed, dissatisfaction_with_contact, overall_sentiment, sentiment_arc, emotional_peak_moment, specific_emotions_detected, emotional_intensity_score, closing_sentiment_delta, expressed_satisfaction, agent_mentioned_generic, substitution_pitch_quality, customer_reaction_generic, reason_resistance_generic, generic_switch_completed, upsell_crosssell_opportunity, upsell_crosssell_attempt, customer_referenced_digital, competitor_mentioned, greeting_quality, active_listening_signals, empathy_markers, closing_quality, dead_air_filler_words, agent_handled_objection, negative_agent_behavior_flags, agent_speech_rate
+primary_call_objective, call_objective_achieved, reason_for_non_achievement, customer_action_committed, follow_up_required, follow_up_to_inbound_complaint, customer_receptivity_at_opening, opt_out_expressed, dissatisfaction_with_contact, overall_sentiment, sentiment_arc, emotional_peak_moment, specific_emotions_detected, emotional_intensity_score, expressed_satisfaction, agent_mentioned_generic, substitution_pitch_quality, customer_reaction_generic, reason_resistance_generic, generic_switch_completed, upsell_crosssell_opportunity, upsell_crosssell_attempt, customer_referenced_digital, competitor_mentioned, greeting_quality, active_listening_signals, empathy_markers, closing_quality, agent_handled_objection, negative_agent_behavior_flags
 
-RULES: Output ONLY JSON. All values flat strings or integers. No extra keys. When uncertain use "Unknown"."""
+ATTRIBUTE DEFINITIONS (use these decision boundaries):
+- substitution_pitch_quality: strong = agent explains at least 2 of: price difference, bioequivalence/same composition, same quality, doctor approval not needed; acceptable = mentions generic but only surface-level; poor = pushes generic without explaining or dismisses concerns. (poor/acceptable/strong/not applicable)
+- emotional_intensity_score: low = calm and matter-of-fact; moderate = noticeable emotion but controlled; high = strong language, shouting indicators, crying, extreme distress or gratitude. (low/moderate/high)
+- active_listening_signals: present = agent paraphrases customer's issue or confirms specific details; weak = only generic acknowledgments like "okay", "hmm"; absent = agent talks over customer or pushes script without acknowledging responses. (present/weak/absent)
+- empathy_markers: yes = agent explicitly acknowledges customer's emotion or situation (e.g. "I understand how frustrating that must be"). Being polite ("sure", "no problem") does NOT count. If yes, quote the phrase. (yes/no)
+
+RULES: Output ONLY JSON. All values flat strings. No extra keys. When uncertain use "Unknown"."""
 
 
 def get_prompt_for_type(t):
