@@ -2,8 +2,8 @@ name: Call Analyzer
 
 on:
   # Runs every 5 minutes
-  schedule:
-    - cron: '*/5 * * * *'
+  #schedule:
+   # - cron: '*/5 * * * *'
 
   # Also allows you to run it manually from GitHub
   workflow_dispatch:
