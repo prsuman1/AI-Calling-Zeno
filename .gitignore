@@ -1,0 +1,23 @@
+# Secrets & config
+.env
+.env.local
+config.json
+service-account.json
+*-service-account*.json
+
+# Runtime state
+jobs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

@@ -1,4 +1,6 @@
+flask>=3.0
+openai>=1.40
 assemblyai>=0.30
-anthropic>=0.40
-google-auth>=2.20
-google-api-python-client>=2.90
+python-dotenv>=1.0
+tenacity>=8.2
+requests>=2.31

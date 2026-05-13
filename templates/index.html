@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Call Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121a2e;
+      --border: #1f2a44;
+      --fg: #e6edf7;
+      --muted: #8b96ad;
+      --accent: #4f8cff;
+      --ok: #2ecc71;
+      --warn: #f5a524;
+      --err: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+    header { padding: 20px 32px; border-bottom: 1px solid var(--border); }
+    header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    header .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 32px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type=text], input[type=number], input[type=file] {
+      width: 100%; padding: 10px 12px; font-size: 14px;
+      background: #0b1220; color: var(--fg);
+      border: 1px solid var(--border); border-radius: 6px;
+      font-family: inherit;
+    }
+    input[type=file] { padding: 6px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .checkbox-row { display: flex; gap: 18px; align-items: center; color: var(--muted); font-size: 13px; }
+    .checkbox-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); }
+    button {
+      padding: 10px 20px; font-size: 14px; font-weight: 600;
+      background: var(--accent); color: white;
+      border: none; border-radius: 6px; cursor: pointer;
+      margin-right: 8px;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--fg); }
+    a.download-btn {
+      display: inline-block; padding: 10px 18px; font-size: 14px; font-weight: 600;
+      background: var(--ok); color: #052015; border-radius: 6px;
+      text-decoration: none; margin-right: 8px;
+    }
+    a.download-btn.alt { background: #4f8cff; color: #fff; }
+    #status { margin-top: 16px; font-size: 13px; color: var(--muted); white-space: pre-wrap; }
+    #progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 12px; }
+    #progress-fill { height: 100%; background: var(--accent); width: 0; transition: width 0.3s; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+    td.ok { color: var(--ok); }
+    td.err { color: var(--err); }
+    td.warn { color: var(--warn); }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; background: var(--border); color: var(--fg); }
+    .summary { color: var(--muted); font-size: 12px; max-width: 320px; }
+    .warn { color: var(--warn); font-size: 12px; }
+    details { margin-top: 10px; }
+    details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Call Analyzer</h1>
+    <div class="sub">Upload an Onextel CDR CSV → run BOTH pipelines (Gemini audio + AssemblyAI/Sonnet) → download two CSVs for comparison</div>
+  </header>
+  <main>
+
+    <div class="card">
+      <label>CSV file (Onextel CDR export format)</label>
+      <input id="file" type="file" accept=".csv,.tsv">
+      <div style="margin-top: 12px;">
+        <button id="scan-btn" class="secondary" type="button">Preview CSV</button>
+        <button id="health-btn" class="secondary" type="button">Health check</button>
+      </div>
+      <div id="preview-info" style="margin-top: 14px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="row-3">
+        <div>
+          <label>Gemini audio model <span style="color:var(--muted);font-weight:normal">(GEMINI key)</span></label>
+          <input id="audio-model" type="text" value="{{ audio_model }}">
+        </div>
+        <div>
+          <label>Sonnet analysis model <span style="color:var(--muted);font-weight:normal">(SONNET key)</span></label>
+          <input id="analysis-model" type="text" value="{{ analysis_model }}">
+        </div>
+        <div>
+          <label>Max rows (blank = all)</label>
+          <input id="max-rows" type="number" min="1" placeholder="e.g. 10">
+        </div>
+      </div>
+      <div style="margin-top: 14px;" class="checkbox-row">
+        <label><input id="only-connected" type="checkbox" checked> only Connected calls</label>
+      </div>
+      <div style="margin-top: 16px;">
+        <button id="start-btn" type="button">Start processing (both modes)</button>
+      </div>
+      <div id="status"></div>
+      <div id="progress-bar" style="display:none;"><div id="progress-fill"></div></div>
+      <div id="downloads" style="margin-top: 16px;"></div>
+    </div>
+
+    <div class="card" id="results-card" style="display:none;">
+      <h3 style="margin-top:0;">Results</h3>
+      <table id="results">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Call</th>
+            <th>Customer</th>
+            <th>Agent</th>
+            <th>Gemini</th>
+            <th>AssemblyAI+Sonnet</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
